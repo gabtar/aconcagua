@@ -6,6 +6,11 @@ var SEEPieceValues = [6]int{10000, 900, 500, 300, 300, 100}
 // Quiescent is an evaluation function that takes into account some dynamic possibilities
 func Quiescent(pos *Position, s *Search, alpha int, beta int, ply int) int {
 	s.nodes++
+
+	if ply >= MaxSearchDepth {
+		return s.Evaluation.Evaluate(pos)
+	}
+
 	if s.TimeControl.stop {
 		return 0
 	}
@@ -17,9 +22,16 @@ func Quiescent(pos *Position, s *Search, alpha int, beta int, ply int) int {
 	}
 
 	// Transposition Table probe
-	ttScore, ttEval, ttMove, ttHit := s.TranspositionTable.probe(pos.Hash, 0, ply, alpha, beta)
+	ttScore, _, ttFlag, ttEval, ttMove, ttHit := s.TranspositionTable.probe(pos.Hash, 0, ply, alpha, beta)
 	if ttHit {
-		return ttScore
+		switch ttFlag {
+		case FlagBeta:
+			return beta
+		case FlagAlpha:
+			return alpha
+		default:
+			return ttScore
+		}
 	}
 
 	rawEval := s.evaluate(pos, ttEval, ply)
